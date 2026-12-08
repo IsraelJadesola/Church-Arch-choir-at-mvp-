@@ -34,8 +34,7 @@ router.get('/rsvps', requireAuth, requireRole('director'), async (req, res) => {
             // CHANGED: Checking for 'attending' instead of 'going'
             if (row.name && row.status === 'attending') {
                 eventsMap[row.event_id].going.push({ name: row.name, role: row.role });
-            // CHANGED: Checking for 'not_attending' instead of 'not_going'
-            } else if (row.name && row.status === 'not_attending') {
+            } else if (row.name && (status === 'not_going' || status === 'not_attending' || status === 'not attending')) {
                 eventsMap[row.event_id].not_going.push({ name: row.name, role: row.role });
             }
         });
