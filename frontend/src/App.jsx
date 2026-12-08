@@ -1,10 +1,12 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from './context/AuthContext';
+import { Music } from 'lucide-react';
 
+import AppBackground from './components/AppBackground';
 import Navbar from './components/Navbar';
 import DirectorSidebar from './components/DirectorSidebar';
 import Login from './pages/Login';
-import ResetPassword from './pages/ResetPassword'; // <-- Imported here
+import ResetPassword from './pages/ResetPassword';
 import Events from './pages/Events';
 import Songs from './pages/Songs';
 import Members from './pages/Members';
@@ -20,10 +22,16 @@ export default function App() {
   const { user, loading } = useAuth();
 
   if (loading) {
-    return <div className="flex h-screen items-center justify-center text-gray-500 font-medium">Loading Choir App...</div>;
+    return (
+      <div className="flex h-screen flex-col items-center justify-center bg-[#060B19] text-white gap-4">
+        <div className="w-12 h-12 rounded-2xl bg-amber-400/15 border border-amber-400/35 text-amber-400 flex items-center justify-center animate-pulse">
+          <Music className="w-6 h-6" />
+        </div>
+        <p className="text-sm font-semibold tracking-wide text-slate-300">Loading Choir App...</p>
+      </div>
+    );
   }
 
-  // Unauthenticated users can access Login OR Reset Password
   if (!user) {
     return (
       <Routes>
@@ -33,38 +41,35 @@ export default function App() {
     );
   }
 
-  // Both directors and leaders (excos) get the desktop sidebar layout
   const hasSidebar = user.role === 'director' || user.role === 'leader';
 
   return (
-    <div className="min-h-screen bg-gray-50 flex">
+    <div className="min-h-screen relative flex">
+      <AppBackground />
+
       <DirectorSidebar />
 
-      <div className={`flex-1 flex flex-col min-h-screen ${hasSidebar ? 'md:ml-64' : ''}`}>
+      <div className={`relative z-10 flex-1 flex flex-col min-h-screen ${hasSidebar ? 'md:ml-64' : ''}`}>
         <Navbar />
-        
+
         <main className="flex-1 p-4 md:p-6">
           <Routes>
             <Route path="/events" element={<Events />} />
             <Route path="/songs" element={<Songs />} />
             <Route path="/announcements" element={<Announcements />} />
-            
-            {/* Added Settings here so all roles can manage their profiles */}
             <Route path="/settings" element={<Settings />} />
-            
-            {/* DIRECTOR ROUTES */}
+
             {user.role === 'director' && (
               <>
                 <Route path="/" element={<Navigate to="/director" replace />} />
                 <Route path="/director" element={<Director />} />
                 <Route path="/members" element={<Members />} />
-                <Route path="/planner" element={<ServicePlanner/>} />                
-                <Route path="/reports" element={<Reports />} />                
+                <Route path="/planner" element={<ServicePlanner />} />
+                <Route path="/reports" element={<Reports />} />
                 <Route path="/member-dashboard" element={<MemberDashboard />} />
               </>
             )}
 
-            {/* EXCO ROUTES */}
             {user.role === 'leader' && (
               <>
                 <Route path="/" element={<Navigate to="/exco" replace />} />
@@ -73,7 +78,6 @@ export default function App() {
               </>
             )}
 
-            {/* MEMBER ROUTES */}
             {user.role === 'member' && (
               <>
                 <Route path="/" element={<Navigate to="/member-dashboard" replace />} />
