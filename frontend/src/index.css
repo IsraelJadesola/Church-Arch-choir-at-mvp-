@@ -87,3 +87,58 @@
   transform-origin: bottom;
   animation: eqPulse 1.8s infinite ease-in-out;
 }
+
+@keyframes flyAcross {
+  0% {
+    transform: translate(-10vw, 110vh) rotate(0deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(110vw, -20vh) rotate(360deg);
+    opacity: 0;
+  }
+}
+
+@keyframes flyUp {
+  0% {
+    transform: translateY(105vh) rotate(-15deg);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  88% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-15vh) rotate(25deg);
+    opacity: 0;
+  }
+}
+
+@keyframes spinSlow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-fly-across {
+  animation: flyAcross 18s linear infinite;
+}
+
+.animate-fly-up {
+  animation: flyUp 14s linear infinite;
+}
+
+.animate-spin-slow {
+  animation: spinSlow 24s linear infinite;
+}
