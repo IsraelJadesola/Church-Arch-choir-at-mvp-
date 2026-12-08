@@ -4,7 +4,6 @@ import { requireAuth, requireRole } from '../middleware/auth.js';
 
 const router = express.Router();
 
-// Fetch RSVP report (Director only)
 router.get('/rsvps', requireAuth, requireRole('director'), async (req, res) => {
     try {
         const query = `
@@ -17,8 +16,7 @@ router.get('/rsvps', requireAuth, requireRole('director'), async (req, res) => {
             ORDER BY e.starts_at DESC;
         `;
         const result = await pool.query(query);
-        
-        // Group data by event
+
         const eventsMap = {};
         result.rows.forEach(row => {
             if (!eventsMap[row.event_id]) {
@@ -31,8 +29,10 @@ router.get('/rsvps', requireAuth, requireRole('director'), async (req, res) => {
                     not_going: []
                 };
             }
-            // CHANGED: Checking for 'attending' instead of 'going'
-            if (row.name && row.status === 'attending') {
+
+            const status = String(row.status || '').trim().toLowerCase();
+
+            if (row.name && (status === 'going' || status === 'attending')) {
                 eventsMap[row.event_id].going.push({ name: row.name, role: row.role });
             } else if (row.name && (status === 'not_going' || status === 'not_attending' || status === 'not attending')) {
                 eventsMap[row.event_id].not_going.push({ name: row.name, role: row.role });
@@ -41,8 +41,8 @@ router.get('/rsvps', requireAuth, requireRole('director'), async (req, res) => {
 
         res.json(Object.values(eventsMap));
     } catch (err) {
-        console.error(err);
-        res.status(500).json({ error: 'Server error fetching reports' });
+        console.error('Report fetch error:', err);
+        res.status(500).json({ error: err.message || 'Server error fetching reports' });
     }
 });
 
