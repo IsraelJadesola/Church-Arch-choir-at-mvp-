@@ -30,3 +30,60 @@
 ::-webkit-scrollbar-thumb:hover {
   background: #94A3B8;
 }
+
+@keyframes blobFloat {
+  0%, 100% {
+    transform: translate(0px, 0px) scale(1);
+  }
+  33% {
+    transform: translate(40px, -50px) scale(1.12);
+  }
+  66% {
+    transform: translate(-30px, 30px) scale(0.92);
+  }
+}
+
+@keyframes noteDrift {
+  0% {
+    transform: translateY(0px) rotate(0deg);
+    opacity: 0.12;
+  }
+  50% {
+    transform: translateY(-28px) rotate(12deg);
+    opacity: 0.28;
+  }
+  100% {
+    transform: translateY(0px) rotate(0deg);
+    opacity: 0.12;
+  }
+}
+
+@keyframes eqPulse {
+  0%, 100% {
+    transform: scaleY(0.25);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
+.animate-blob {
+  animation: blobFloat 12s infinite ease-in-out;
+}
+
+.animate-blob-delayed {
+  animation: blobFloat 15s infinite ease-in-out -5s;
+}
+
+.animate-blob-slow {
+  animation: blobFloat 18s infinite ease-in-out -9s;
+}
+
+.animate-note {
+  animation: noteDrift 7s infinite ease-in-out;
+}
+
+.animate-eq {
+  transform-origin: bottom;
+  animation: eqPulse 1.8s infinite ease-in-out;
+}
