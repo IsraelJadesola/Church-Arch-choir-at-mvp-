@@ -268,10 +268,10 @@ export default function AppBackground() {
   return (
     <div className="fixed inset-0 z-0 pointer-events-none overflow-hidden bg-[#F4F6FA]">
       <div
-        className="absolute inset-0 bg-cover bg-center bg-no-repeat scale-105 opacity-[0.18]"
+        className="absolute inset-0 bg-cover bg-center bg-no-repeat scale-105 opacity-35"
         style={{ backgroundImage: "url('/bg-sheet-music.jpg')" }}
       />
-      <div className="absolute inset-0 bg-gradient-to-br from-[#F4F6FA]/80 via-[#F4F6FA]/55 to-amber-50/75" />
+      <div className="absolute inset-0 bg-gradient-to-br from-[#F4F6FA]/50 via-transparent to-amber-50/40" />
       <canvas ref={canvasRef} className="absolute inset-0 block" />
     </div>
   );
