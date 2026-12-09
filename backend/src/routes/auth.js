@@ -29,7 +29,9 @@ router.post('/register', async (req, res) => {
         const data = registerSchema.parse(req.body);
 
         const userExists = await pool.query('SELECT * FROM users WHERE email = $1', [data.email]);
-        if (userExists.rows.length > 0) {
+        const existingUser = userExists.rows[0];
+
+        if (existingUser && existingUser.email_verified) {
             return res.status(400).json({ error: 'User already exists' });
         }
 
@@ -40,11 +42,20 @@ router.post('/register', async (req, res) => {
         const verifyTokenHash = await bcrypt.hash(verifyToken, 10);
         const verifyExpires = new Date(Date.now() + 24 * 60 * 60 * 1000);
 
-        await pool.query(
-            `INSERT INTO users (name, email, password_hash, role, voice_part, active, email_verified, verification_token, verification_token_expires)
-             VALUES ($1, $2, $3, 'member', $4, false, false, $5, $6)`,
-            [data.name, data.email, password_hash, data.voicePart, verifyTokenHash, verifyExpires]
-        );
+        if (existingUser && !existingUser.email_verified) {
+            await pool.query(
+                `UPDATE users
+                 SET name = $1, password_hash = $2, voice_part = $3, verification_token = $4, verification_token_expires = $5
+                 WHERE email = $6`,
+                [data.name, password_hash, data.voicePart, verifyTokenHash, verifyExpires, data.email]
+            );
+        } else {
+            await pool.query(
+                `INSERT INTO users (name, email, password_hash, role, voice_part, active, email_verified, verification_token, verification_token_expires)
+                 VALUES ($1, $2, $3, 'member', $4, false, false, $5, $6)`,
+                [data.name, data.email, password_hash, data.voicePart, verifyTokenHash, verifyExpires]
+            );
+        }
 
         const verifyUrl = `${process.env.FRONTEND_URL || 'http://localhost:5173'}/verify-email/${verifyToken}?email=${encodeURIComponent(data.email)}`;
 
@@ -68,7 +79,7 @@ router.post('/register', async (req, res) => {
             return res.status(400).json({ error: err.errors[0].message });
         }
         console.error('Registration error:', err);
-        res.status(500).json({ error: 'Server error during registration' });
+        res.status(500).json({ error: err.message || 'Server error during registration' });
     }
 });
 
