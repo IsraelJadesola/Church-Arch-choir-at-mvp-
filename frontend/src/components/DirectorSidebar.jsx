@@ -52,6 +52,7 @@ export default function DirectorSidebar() {
     { name: 'Repertoire Library', path: '/songs', icon: Music2 },
     { name: 'Master Schedule', path: '/events', icon: CalendarDays },
     { name: 'Announcements', path: '/announcements', icon: Megaphone },
+    { name: 'Reports', path: '/reports', icon: BarChart3 },
     { name: 'System Settings', path: '/settings', icon: Settings },
   ];
 
