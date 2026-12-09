@@ -4,7 +4,7 @@ import { requireAuth, requireRole } from '../middleware/auth.js';
 
 const router = express.Router();
 
-router.get('/rsvps', requireAuth, requireRole('director'), async (req, res) => {
+router.get('/rsvps', requireAuth, requireRole('director', 'leader'), async (req, res) => {
     try {
         const query = `
             SELECT 
