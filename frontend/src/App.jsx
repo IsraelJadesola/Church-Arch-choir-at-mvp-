@@ -7,6 +7,7 @@ import Navbar from './components/Navbar';
 import DirectorSidebar from './components/DirectorSidebar';
 import Login from './pages/Login';
 import ResetPassword from './pages/ResetPassword';
+import VerifyEmail from './pages/VerifyEmail';
 import Events from './pages/Events';
 import Songs from './pages/Songs';
 import Members from './pages/Members';
@@ -36,6 +37,7 @@ export default function App() {
     return (
       <Routes>
         <Route path="/reset-password/:token" element={<ResetPassword />} />
+        <Route path="/verify-email/:token" element={<VerifyEmail />} />
         <Route path="*" element={<Login />} />
       </Routes>
     );
@@ -75,7 +77,7 @@ export default function App() {
                 <Route path="/" element={<Navigate to="/exco" replace />} />
                 <Route path="/exco" element={<Exco />} />
                 <Route path="/members" element={<Members />} />
-                <Route path="/reports" element={<Reports/>} />
+                <Route path="/reports" element={<Reports />} />
               </>
             )}
 

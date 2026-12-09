@@ -9,16 +9,14 @@ import nodemailer from 'nodemailer';
 
 const router = express.Router();
 
-// Email Transporter Setup
 const transporter = nodemailer.createTransport({
-    service: 'gmail', 
+    service: 'gmail',
     auth: {
         user: process.env.EMAIL_USER,
         pass: process.env.EMAIL_PASS
     }
 });
 
-// 1. Removed 'role' from schema so frontend cannot dictate user rank
 const registerSchema = z.object({
     name: z.string().min(1, "Name is required"),
     email: z.string().email("Invalid email"),
@@ -29,7 +27,7 @@ const registerSchema = z.object({
 router.post('/register', async (req, res) => {
     try {
         const data = registerSchema.parse(req.body);
-        
+
         const userExists = await pool.query('SELECT * FROM users WHERE email = $1', [data.email]);
         if (userExists.rows.length > 0) {
             return res.status(400).json({ error: 'User already exists' });
@@ -38,16 +36,32 @@ router.post('/register', async (req, res) => {
         const salt = await bcrypt.genSalt(10);
         const password_hash = await bcrypt.hash(data.password, salt);
 
-        // 2. Hardcode role as 'member' and active as false
+        const verifyToken = crypto.randomBytes(32).toString('hex');
+        const verifyTokenHash = await bcrypt.hash(verifyToken, 10);
+        const verifyExpires = new Date(Date.now() + 24 * 60 * 60 * 1000);
+
         await pool.query(
-            `INSERT INTO users (name, email, password_hash, role, voice_part, active) 
-             VALUES ($1, $2, $3, 'member', $4, false)`,
-            [data.name, data.email, password_hash, data.voicePart]
+            `INSERT INTO users (name, email, password_hash, role, voice_part, active, email_verified, verification_token, verification_token_expires)
+             VALUES ($1, $2, $3, 'member', $4, false, false, $5, $6)`,
+            [data.name, data.email, password_hash, data.voicePart, verifyTokenHash, verifyExpires]
         );
 
-        // 3. Do NOT send a token back. Force them to wait for approval.
-        res.status(201).json({ 
-            message: 'Registration successful! Please wait for the Director to approve your account.' 
+        const verifyUrl = `${process.env.FRONTEND_URL || 'http://localhost:5173'}/verify-email/${verifyToken}?email=${encodeURIComponent(data.email)}`;
+
+        await transporter.sendMail({
+            from: process.env.EMAIL_USER,
+            to: data.email,
+            subject: 'Choir App - Verify Your Email',
+            html: `
+                <h2>Welcome to Choir App, ${data.name}!</h2>
+                <p>Please verify your email address so your registration can be sent to the Director for approval.</p>
+                <p><a href="${verifyUrl}" style="display:inline-block;padding:10px 18px;background:#0B132B;color:#F59E0B;text-decoration:none;border-radius:8px;font-weight:bold;">Verify Email Address</a></p>
+                <p>This link expires in 24 hours.</p>
+            `
+        });
+
+        res.status(201).json({
+            message: 'Registration successful! Please check your email to verify your account before Director approval.'
         });
     } catch (err) {
         if (err instanceof z.ZodError) {
@@ -55,6 +69,46 @@ router.post('/register', async (req, res) => {
         }
         console.error('Registration error:', err);
         res.status(500).json({ error: 'Server error during registration' });
+    }
+});
+
+router.post('/verify-email', async (req, res) => {
+    const { email, token } = req.body;
+    try {
+        if (!email || !token) {
+            return res.status(400).json({ error: 'Invalid verification link' });
+        }
+
+        const result = await pool.query(
+            'SELECT * FROM users WHERE email = $1 AND verification_token_expires > NOW()',
+            [email]
+        );
+
+        if (result.rows.length === 0) {
+            return res.status(400).json({ error: 'Verification link is invalid or has expired' });
+        }
+
+        const dbUser = result.rows[0];
+        if (dbUser.email_verified) {
+            return res.json({ message: 'Email is already verified. Waiting for Director approval.' });
+        }
+
+        const isValid = await bcrypt.compare(token, dbUser.verification_token);
+        if (!isValid) {
+            return res.status(400).json({ error: 'Invalid verification token' });
+        }
+
+        await pool.query(
+            'UPDATE users SET email_verified = true, verification_token = NULL, verification_token_expires = NULL WHERE email = $1',
+            [email]
+        );
+
+        res.json({
+            message: 'Email verified! Your profile has been sent to the Director for approval.'
+        });
+    } catch (err) {
+        console.error('Verify email error:', err);
+        res.status(500).json({ error: 'Server error verifying email' });
     }
 });
 
@@ -66,7 +120,7 @@ const loginSchema = z.object({
 router.post('/login', async (req, res) => {
     try {
         const data = loginSchema.parse(req.body);
-        
+
         const result = await pool.query('SELECT * FROM users WHERE email = $1', [data.email]);
         if (result.rows.length === 0) {
             return res.status(401).json({ error: 'Invalid credentials' });
@@ -78,7 +132,10 @@ router.post('/login', async (req, res) => {
             return res.status(401).json({ error: 'Invalid credentials' });
         }
 
-        // 4. Update rejection message for inactive accounts
+        if (!dbUser.email_verified) {
+            return res.status(403).json({ error: 'Please verify your email address first. Check your inbox for the verification link.' });
+        }
+
         if (!dbUser.active) {
             return res.status(403).json({ error: 'Your account is pending Director approval.' });
         }
@@ -93,7 +150,7 @@ router.post('/login', async (req, res) => {
         };
 
         const token = jwt.sign({ id: user.id }, process.env.JWT_SECRET, { expiresIn: '7d' });
-        
+
         res.json({ user, token });
     } catch (err) {
         if (err instanceof z.ZodError) {
@@ -110,11 +167,10 @@ router.get('/me', requireAuth, async (req, res) => {
         if (result.rows.length === 0) {
             return res.status(404).json({ error: 'User not found' });
         }
-        
+
         const dbUser = result.rows[0];
 
-        // 5. Extra security: Boot them if they somehow stored an old token but were deactivated
-        if (!dbUser.active) {
+        if (!dbUser.email_verified || !dbUser.active) {
             return res.status(403).json({ error: 'Your account is pending Director approval.' });
         }
 
@@ -134,7 +190,6 @@ router.get('/me', requireAuth, async (req, res) => {
     }
 });
 
-// POST /auth/forgot-password
 router.post('/forgot-password', async (req, res) => {
     const { email } = req.body;
     try {
@@ -145,14 +200,14 @@ router.post('/forgot-password', async (req, res) => {
 
         const resetToken = crypto.randomBytes(32).toString('hex');
         const tokenHash = await bcrypt.hash(resetToken, 10);
-        const expireDate = new Date(Date.now() + 3600000); // 1 hour from now
+        const expireDate = new Date(Date.now() + 3600000);
 
         await pool.query(
             'UPDATE users SET reset_token = $1, reset_token_expires = $2 WHERE email = $3',
             [tokenHash, expireDate, email]
         );
 
-        const resetUrl = `${process.env.FRONTEND_URL || 'http://localhost:5173'}/reset-password/${resetToken}?email=${email}`;
+        const resetUrl = `${process.env.FRONTEND_URL || 'http://localhost:5173'}/reset-password/${resetToken}?email=${encodeURIComponent(email)}`;
 
         await transporter.sendMail({
             from: process.env.EMAIL_USER,
@@ -170,7 +225,6 @@ router.post('/forgot-password', async (req, res) => {
     }
 });
 
-// POST /auth/reset-password
 router.post('/reset-password', async (req, res) => {
     const { email, token, newPassword } = req.body;
     try {
