@@ -48,10 +48,13 @@ export default function Login() {
       if (view === 'login') {
         await login(email, password);
       } else if (view === 'register') {
-        await register(name, email, password, voicePart);
-        alert('Registration successful! Please wait for the Director to approve your account.');
+        const res = await register(name, email, password, voicePart);
         setView('login');
         setPassword('');
+        setMsg(
+          res?.message ||
+            'Registration successful! Please check your email to verify your account before Director approval.'
+        );
       } else if (view === 'forgot') {
         const res = await api('/auth/forgot-password', { method: 'POST', body: { email } });
         setMsg(res.message);
