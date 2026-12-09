@@ -13,7 +13,8 @@ import {
   UploadCloud,
   FileAudio,
   Headphones,
-  FileText
+  FileText,
+  Clock
 } from 'lucide-react';
 
 export default function Songs() {
@@ -46,6 +47,20 @@ export default function Songs() {
       .catch(console.error)
       .finally(() => setLoading(false));
   }, []);
+
+  const formatPostedDate = (song) => {
+    const rawDate = song.created_at || song.createdAt;
+    if (!rawDate) return null;
+    const date = new Date(rawDate);
+    if (Number.isNaN(date.getTime())) return null;
+    return date.toLocaleString([], {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  };
 
   const resetForm = () => {
     setFormData({
@@ -399,6 +414,7 @@ export default function Songs() {
           filteredSongs.map((song) => {
             const isAudio =
               song.file_type?.includes('audio') || song.file_type?.includes('video');
+            const postedAt = formatPostedDate(song);
 
             return (
               <div
@@ -437,6 +453,12 @@ export default function Songs() {
                         </a>
                       ) : (
                         <span className="text-slate-400 italic">No file attached</span>
+                      )}
+                      {postedAt && (
+                        <span className="inline-flex items-center gap-1 text-slate-400">
+                          <Clock className="w-3 h-3" />
+                          {postedAt}
+                        </span>
                       )}
                     </div>
                   </div>
@@ -493,6 +515,12 @@ export default function Songs() {
                 <h2 className="text-xl font-bold capitalize leading-snug">{selectedSong.title}</h2>
                 {selectedSong.composer && (
                   <p className="text-xs text-slate-300 mt-1">{selectedSong.composer}</p>
+                )}
+                {formatPostedDate(selectedSong) && (
+                  <p className="text-[11px] text-slate-300/80 mt-1.5 inline-flex items-center gap-1">
+                    <Clock className="w-3 h-3 text-amber-300" />
+                    Posted {formatPostedDate(selectedSong)}
+                  </p>
                 )}
               </div>
               <button
