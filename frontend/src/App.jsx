@@ -75,6 +75,7 @@ export default function App() {
                 <Route path="/" element={<Navigate to="/exco" replace />} />
                 <Route path="/exco" element={<Exco />} />
                 <Route path="/members" element={<Members />} />
+                <Route path="/reports" element={<Reports/>} />
               </>
             )}
 
