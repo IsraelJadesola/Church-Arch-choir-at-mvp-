@@ -60,15 +60,19 @@ router.post('/register', async (req, res) => {
         const verifyUrl = `${process.env.FRONTEND_URL || 'http://localhost:5173'}/verify-email/${verifyToken}?email=${encodeURIComponent(data.email)}`;
 
         await transporter.sendMail({
-            from: process.env.EMAIL_USER,
+            from: `"Choir App" <${process.env.EMAIL_USER}>`,
             to: data.email,
             subject: 'Choir App - Verify Your Email',
+            text: `Welcome to Choir App, ${data.name}!\n\nVerify your email address before Director approval by opening this link (valid for 24 hours):\n${verifyUrl}`,
             html: `
-                <h2>Welcome to Choir App, ${data.name}!</h2>
-                <p>Please verify your email address so your registration can be sent to the Director for approval.</p>
-                <p><a href="${verifyUrl}" style="display:inline-block;padding:10px 18px;background:#0B132B;color:#F59E0B;text-decoration:none;border-radius:8px;font-weight:bold;">Verify Email Address</a></p>
-                <p>This link expires in 24 hours.</p>
-            `
+        <div style="font-family: Arial, sans-serif; line-height: 1.5; color: #111827;">
+            <h2>Welcome to Choir App, ${data.name}!</h2>
+            <p>Please verify your email address so your registration can be sent to the Director for approval.</p>
+            <p><a href="${verifyUrl}" style="display:inline-block;padding:10px 18px;background:#0B132B;color:#F59E0B;text-decoration:none;border-radius:8px;font-weight:bold;">Verify Email Address</a></p>
+            <p style="font-size: 13px; color: #4b5563;">If the button does not work, copy and paste this link into your browser:<br>${verifyUrl}</p>
+            <p style="font-size: 13px; color: #4b5563;">This link expires in 24 hours.</p>
+        </div>
+    `
         });
 
         res.status(201).json({
